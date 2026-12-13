@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const line =
@@ -17,4 +17,18 @@ if (!existsSync(outputDir)) {
   mkdirSync(outputDir, { recursive: true });
 }
 
-writeFileSync(join(outputDir, "entry.txt"), line + "\n", "utf8");
+const entryPath = join(outputDir, "entry.txt");
+writeFileSync(entryPath, line + "\n", "utf8");
+
+// Read-back verification: exact bytes, single line, within the 199-char gate.
+const written = readFileSync(entryPath, "utf8");
+if (written !== line + "\n") {
+  throw new Error("entry.txt read-back mismatch");
+}
+const writtenLine = written.slice(0, -1);
+if (writtenLine.includes("\n") || writtenLine.includes("\r")) {
+  throw new Error("entry.txt must be a single line");
+}
+if (writtenLine.length < 1 || writtenLine.length > 199) {
+  throw new Error(`entry.txt length ${writtenLine.length} outside 1-199`);
+}
